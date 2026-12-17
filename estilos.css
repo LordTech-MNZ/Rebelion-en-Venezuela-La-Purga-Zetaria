@@ -1,0 +1,119 @@
+
+*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#090711;display:grid;place-items:center;height:100dvh;color:#fff1cc;font:bold 1.16cqw monospace}
+main{width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size;overflow:hidden}canvas,.scan{width:100%;height:100%;position:absolute;image-rendering:pixelated}.scan{pointer-events:none;background:repeating-linear-gradient(#1409260d 0 1px,transparent 1px 4px)}
+button{cursor:pointer;background:#150f20;color:inherit;font:bold 1.2cqw monospace;border:.16cqw solid #f9d9b0;box-shadow:.25cqw .25cqw #100c1a;display:grid;place-items:center;width:3.4cqw;height:3.4cqw}button:hover{color:#ffcc38;border-color:#ffc634}button:active{translate:0 2px}nav{display:flex;gap:1cqw;position:absolute;right:3%;top:5%}svg{width:70%;fill:currentColor}#start{position:absolute;left:7%;top:69%;width:30%;height:10.5%;background:#ffcc32;color:#1c101b;border:.32cqw solid #130b1c;box-shadow:inset 0 .34cqw #fff49b,inset 0 -.45cqw #de7a15,.4cqw .4cqw #100817;font:1000 1.85cqw monospace;letter-spacing:.09em}#start:hover{background:#ffe964}
+footer{position:absolute;bottom:0;width:100%;height:11%;background:#0d0b18ed;border-top:.15cqw solid #624052;display:flex;align-items:center;justify-content:center;gap:3.6cqw;font-size:1.12cqw;text-transform:uppercase;letter-spacing:.06em}kbd{color:#ffcf43;padding:.36cqw .55cqw;border:.12cqw solid #756070;background:#282132;box-shadow:0 .2cqw #584354;margin-right:.6cqw}
+[hidden],#touch{display:none!important}
+.mobile{overflow:visible;--pad:clamp(92px,18cqw,158px);--shot:clamp(62px,12cqw,100px)}
+.mobile.play #touch{display:flex!important;position:absolute;bottom:13%;left:4%;right:4%;align-items:end;justify-content:space-between;pointer-events:none}
+.mobile #touch button{pointer-events:auto;padding:0;border:2px solid #ffedcbac;border-radius:50%;background:#100d21a8;box-shadow:0 3px 0 #0d081a88;translate:none}
+#stick{position:relative;width:var(--pad);height:var(--pad);color:#fff1d2;box-shadow:inset 0 0 0 4px #171023!important}
+#stick:before,#stick:after{content:"";position:absolute;width:92%;height:12%;background:linear-gradient(90deg,#ffe5b0 8%,transparent 8% 92%,#ffe5b0 92%);clip-path:polygon(0 50%,8% 0,92% 0,100% 50%,92% 100%,8% 100%)}
+#stick:after{transform:rotate(90deg)}
+#knob{width:45%;height:45%;border-radius:50%;border:2px solid #ffeaa2;background:#ffbf36df;box-shadow:0 3px 0 #a64f24;pointer-events:none}
+#actions{display:flex;align-items:end;gap:2cqw}
+#touch #shoot{width:var(--shot);height:var(--shot);background:#ad251bbd;color:#fff6da;border-color:#ffae72}
+#shoot svg{width:63%}
+#reload{width:calc(.7 * var(--shot));height:calc(.7 * var(--shot));font-size:calc(.31 * var(--shot))}
+#touch button.held{background:#ec9328de!important;color:white}
+.mobile nav button{width:clamp(34px,5.8cqw,54px);height:clamp(34px,5.8cqw,54px);font-size:clamp(15px,2.6cqw,24px);padding:3px}
+.mobile nav{top:3%;right:2%}
+.mobile footer{font-size:clamp(9px,1.7cqw,18px);letter-spacing:.02em}
+.mobile #start{width:42%;height:14%;font-size:2.9cqw}
+.mobile #musicPanel{font-size:clamp(12px,1.7cqw,20px);width:max(220px,34cqw);top:17%;padding:10px}
+@media(orientation:portrait){
+.mobile{--pad:min(37vw,28dvh,174px);--shot:min(23vw,18dvh,108px);transform:translateY(-7dvh)}
+.mobile.play #touch{top:calc(100% + 4dvh);bottom:auto;align-items:center}
+.mobile #actions{gap:3vw}
+.mobile nav{top:auto;bottom:calc(100% + 12px);right:4%}
+.mobile nav button{width:42px;height:42px;font-size:20px}
+.mobile #musicPanel{top:0}
+.mobile footer{top:100%;height:auto;min-height:52px;font-size:2.75cqw}
+.mobile #start{top:68%;width:47%;height:19%;font-size:3.3cqw}
+.mobile.play #touch:after{content:"DESLIZA PARA GIRAR  ·  R RECARGA  ·  ◎ DISPARA";position:absolute;top:110%;width:100%;text-align:center;font-size:3cqw;color:#fbd489}
+}
+body{overflow:hidden;overscroll-behavior:none}
+#musicPanel{position:absolute;right:3%;top:13%;background:#150f20;border:2px solid #ffcc32;padding:1.2cqw;width:30cqw;font-size:1.2cqw;line-height:1.5;z-index:3}
+#musicPanel p{color:#ffcc32;margin:.6em 0}#musicPanel input{max-width:100%;font:inherit;accent-color:#ffcc32;vertical-align:middle}#musicPanel label{display:block;margin:.5em 0}
+main:not(.mobile) #music{font-size:1.7cqw}
+@media (min-aspect-ratio:16/9){
+body:has(.mobile){background:linear-gradient(#12092077,#12092077),var(--sky) center/cover}
+main.mobile.play{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;--pad:clamp(92px,33dvh,158px);--shot:clamp(62px,23dvh,108px)}
+.mobile.play #touch{bottom:max(13%,env(safe-area-inset-bottom));left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right))}
+.mobile.play nav{right:max(2%,env(safe-area-inset-right));top:max(3%,env(safe-area-inset-top))}
+.mobile.play nav button{width:clamp(33px,10dvh,54px);height:clamp(33px,10dvh,54px);font-size:clamp(15px,4.5dvh,24px)}
+}
+#next{position:absolute;left:39%;top:69%;width:28%;height:10.5%;border:.31cqw solid #100e21;background:#136294;color:#e1fffc;box-shadow:inset 0 .35cqw #37dfed,inset 0 -.4cqw #112c68,.4cqw .4cqw #100817;font-size:1.65cqw}
+#next:hover{background:#1687b5}
+.mobile #next{left:51%;width:42%;height:14%;font-size:2.5cqw}
+@media(orientation:portrait){.mobile #next{left:55%;height:19%;top:68%;font-size:2.7cqw}}
+.mobile.dance.play #touch:after{content:'DESLIZA PARA GIRAR  ·  R RECARGA  ·  ◎ PULSO'}
+@media(orientation:landscape){.mobile.dance.play #touch:after{display:none}}
+#third{position:absolute;left:69%;top:69%;width:26%;height:10.5%;font-size:1.65cqw;background:#873486;color:#fff0ce;box-shadow:inset 0 .35cqw #fe84cd,inset 0 -.4cqw #54135d,.4cqw .4cqw #100817;border:.31cqw solid #100e21}
+#third:hover{background:#ac478c}
+.mobile #start,.mobile #next,.mobile #third{width:31%;height:15%;top:70%;font-size:2.1cqw;letter-spacing:0;padding:0}
+.mobile #start{left:2%}.mobile #next{left:34.5%}.mobile #third{left:67%}
+#market{position:absolute;top:14%;right:5%;width:40%;background:#150d22f7;border:.25cqw solid #ffc543;padding:1cqw;color:#ffd151;font-size:1.65cqw;text-align:center}
+#market button{width:100%;height:6.2cqw;display:flex;justify-content:space-between;align-items:center;font-size:1.5cqw;margin-top:.65cqw;text-align:left;padding:0 .8cqw;color:cream;background:#352044}
+#market small{display:block;color:#f7ecfc;font-size:1.26cqw}#market button:disabled{opacity:.65}#market b{color:#68fff5}
+.mobile.race.play #touch:after{content:"DESLIZA PARA GIRAR  ·  $ TIENDA  ·  ◎ PULSO"}
+@media(orientation:landscape){.mobile.race.play #touch:after{display:none}}
+@media(orientation:portrait){.mobile #market{top:128%;right:4%;width:92%;font-size:4cqw}.mobile #market button{height:11cqw;font-size:3.5cqw}.mobile #market small{font-size:3cqw}}
+#levels,main #start,main.mobile #start{position:absolute;top:70%;left:7%;width:39%;height:12%;font:900 2.1cqw monospace;letter-spacing:.05em;background:#ffc638;color:#170c1d;border:.33cqw solid #130b1c;box-shadow:inset 0 .32cqw #fff197,inset 0 -.45cqw #cd6e13,.35cqw .35cqw #100817}
+#levels:hover,main #start:hover{background:#ffe681}
+#levels.secondary{left:48%;width:35%;background:#302040;color:#ffde6a;border-color:#ffd354;box-shadow:.3cqw .3cqw #110c19}
+#levels.secondary:hover{background:#4c315d}
+#picker{position:absolute;z-index:10;inset:0;background:#100b1c;display:grid;grid-template-rows:7cqw 1fr;gap:2cqw;padding:3cqw 6cqw 5cqw}
+#picker header{display:flex;align-items:center;justify-content:space-between;color:#ffcc39;font:900 2.6cqw monospace;letter-spacing:.07em}
+#picker #back{width:auto;height:5.2cqw;font-size:1.5cqw;padding:0 1.6cqw}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:2cqw}
+#picker [data-level]{position:relative;display:flex;align-items:center;gap:2cqw;width:100%;height:100%;text-align:left;padding:1.3cqw;color:#fff5d4;font-size:2.1cqw;background:#22182e;border:.22cqw solid #745773;box-shadow:0 .48cqw #0a0613}
+#picker [data-level]:is(:hover,:focus-visible){border-color:#ffcd3d;background:#38223e;outline:none}
+#picker img{width:15cqw;height:14cqw;object-fit:cover;image-rendering:pixelated;border:.18cqw solid #130b1c}
+#picker small{display:block;font:900 1.48cqw monospace;color:var(--accent);margin-bottom:.9cqw;letter-spacing:.08em}
+#picker span{display:block;font:700 1.28cqw monospace;color:#d1bcca;margin-top:.8cqw}
+@media(orientation:portrait){
+.mobile #levels,.mobile #start#start{height:17%;font-size:2.9cqw}
+.mobile #picker{inset:-15cqw 0;grid-template-rows:10cqw 1fr;padding:3cqw}
+.mobile #picker header{font-size:4cqw}
+.mobile #picker #back{height:9cqw;font-size:3cqw}
+.mobile #picker [data-level]{flex-direction:column;justify-content:center;align-items:start;font-size:3.3cqw;padding:2cqw;gap:1cqw}
+.mobile #picker img{width:100%;height:16cqw;object-position:center 15%}
+.mobile #picker small{font-size:2.4cqw;margin:0}
+.mobile #picker span{display:none}
+}
+#tribute,.hero{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+main:not(.home) #tribute,.home footer{display:none}
+.badges,.logo,.memory{position:absolute}
+.badges{left:18%;width:22%;top:2%}
+.logo{left:4%;top:25%;width:50%;filter:drop-shadow(.3cqw .35cqw #0c071a)}
+.memory{bottom:5%;right:0;width:45%;text-align:center;letter-spacing:.28em;font:bold 1.1cqw monospace;color:#ffd056;text-shadow:0 .2em .1em #130925,0 0 .5em black}
+.memory strong{display:block;color:#fff3d6;font:bold 2.2cqw monospace;letter-spacing:.12em;margin-top:.25em}
+.home #levels{left:13%;width:32%;top:72%;height:12%;font-size:2.15cqw;padding:0}
+@media(orientation:portrait){.mobile.home #levels{top:71%;height:20%;width:43%;left:7%;font-size:3.3cqw}.memory{font-size:1.65cqw}.memory strong{font-size:3cqw}}
+ 
+.home .badges{top:1%;width:19%;left:19.5%}
+.credit{position:absolute;top:18%;left:1%;width:56%;color:#ffe5aa;text-align:center;font:bold 1.34cqw/1.18 monospace;text-shadow:0 .12em .2em #10021e}
+.home .logo{top:26%}
+.skyExtra{display:none}
+@media(min-aspect-ratio:16/9){
+ body:has(main.home){overflow:hidden;background:#100426}
+ main.home{overflow:visible;--edge:calc((100vw - 100%)/2)}
+ .home #tribute,.home .scan{width:100vw;left:calc(50% - 50vw);overflow:hidden}
+ .home .hero{width:100cqw;left:auto;right:0}
+ .home .skyExtra{display:block;position:absolute;top:0;left:0;height:100%;width:calc(250vw - 150cqw);clip-path:inset(0 59.97% 0 0)}
+ .home .badges{width:19cqw;left:calc(50% - 30.5cqw)}
+ .home .credit{width:56cqw;left:calc(50% - 49cqw)}
+ .home .logo{width:50cqw;left:calc(50% - 46cqw)}
+ .home .memory{width:45cqw}
+ .home nav{right:calc(53% - 50vw + env(safe-area-inset-right))}
+}
+@media(max-width:950px){
+ .credit{font-size:1.95cqw;left:7%;width:44%;top:17%;text-wrap:balance}
+ .home .badges{width:16%;left:21%}
+ .home .logo{top:28%}
+}
+@media(max-width:950px) and (min-aspect-ratio:16/9){
+ .home .credit{width:44cqw;left:calc(50% - 43cqw)}
+ .home .badges{width:16cqw;left:calc(50% - 29cqw)}
+}
