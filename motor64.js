@@ -111,89 +111,116 @@ function motor64(T){
  }
  const black='#19162b',brown='#48282c',white='#fff9e1',blue='#1869e3',scarlet='#f22032',lemon='!#ffda40';
  const shadowMat=new T.MeshBasicMaterial({color:0x130c29,transparent:true,opacity:.46,depthWrite:false});
+ // Las siluetas originales se convierten una vez en mallas de relieve por fotograma.
+ const volumes=new Map();
+ const pixelMaterial=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
+ const litPixel=pixelMaterial.clone(),coldPixel=pixelMaterial.clone();
+ litPixel.emissive.setHex(0x983d28);
+ coldPixel.emissive.setHex(0x207fbc);
+ const linear=Array.from({length:256},(_,i)=>new T.Color(i/255,0,0).convertSRGBToLinear().r);
+ function sculpt(src,height,center,kind){
+  const w=src.width,h=src.height,step=height/h;
+  const rgba=src.getContext('2d').getImageData(0,0,w,h).data;
+  const depth=new Int16Array(w*h),pos=[],rgb=[],indices=[];
+  // La distancia al borde da grosor a cada volumen, sin rellenar los huecos.
+  for(let j=0;j<w*h;j++)if(rgba[4*j+3]>=128)depth[j]=Math.min(j%w?depth[j-1]:0,j>=w?depth[j-w]:0)+1;
+  for(let j=w*h-1;j>=0;j--)if(depth[j])depth[j]=Math.min(depth[j],1+(j%w===w-1?0:depth[j+1]),1+(j+w>=depth.length?0:depth[j+w]));
+  for(let j=0;j<w*h;j++)if(depth[j]){
+   let y=Math.floor(j/w),r=h*.124;
+   if(kind===3&&y<27)r=h*.19;
+   if(kind===1&&y>52)r=5;
+   const d=Math.min(r,depth[j]);
+   depth[j]=2*Math.max(1,Math.round(Math.sqrt(d*(2*r-d))/2));
+  }
+  function face(j,x,y,z,dx,dy,dz,ux,uy,uz,shade){
+   const b=pos.length/3;
+   x-=center;y=h-y;
+   const R=linear[rgba[4*j]]*shade,G=linear[rgba[4*j+1]]*shade,B=linear[rgba[4*j+2]]*shade;
+   pos.push(x,y,z,x+dx,y+dy,z+dz,x+dx+ux,y+dy+uy,z+dz+uz,x+ux,y+uy,z+uz);
+   for(let k=0;k<4;k++)rgb.push(R,G,B);
+   indices.push(b,b+1,b+2,b,b+2,b+3)
+  }
+  const palette=new Uint32Array(rgba.buffer);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   let j=y*w+x,d=depth[j];if(!d)continue;
+   let left=x?depth[j-1]:0,right=x<w-1?depth[j+1]:0,top=y?depth[j-w]:0,bottom=y<h-1?depth[j+w]:0;
+   for(let sign of [1,-1]){
+    if(left<d)face(j,x,y+1,sign===1?left:-d,0,0,d-left,0,1,0,.68);
+    if(right<d)face(j,x+1,y+1,sign===1?d:-right,0,0,right-d,0,1,0,.74);
+    if(top<d)face(j,x,y,sign===1?d:-top,1,0,0,0,0,top-d,.93);
+    if(bottom<d)face(j,x,y+1,sign===1?bottom:-d,1,0,0,0,0,d-bottom,.56);
+   }
+   if(x&&left===d&&palette[j-1]===palette[j])continue;
+   let run=1;
+   while(x+run<w&&depth[j+run]===d&&palette[j+run]===palette[j])run++;
+   face(j,x,y+1,d,run,0,0,0,1,0,1);
+   face(j,x,y,-d,run,0,0,0,-1,0,.63)
+  }
+  let geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new T.Uint8BufferAttribute(Uint8Array.from(rgb,c=>Math.round(c*255)),3,true));
+  geo.setIndex(indices);geo.scale(step,step,step);geo.computeVertexNormals();
+  geo.setAttribute('normal',new T.Int8BufferAttribute(Int8Array.from(geo.attributes.normal.array,v=>Math.round(v*127)),3,true));
+  geo.computeBoundingBox();
+  return geo
+ }
  function figure(e){
-  const n=level,i=e.id,elf=n===3,live=n===4,zombie=n===1&&!e.boss,lady=n===2&&e.boss;
-  const skin=elf?'#44d5ab':zombie?'#94bc52':live?['#f4ad78','#bd7854','#b56d43','#ffcd9f','#be774a'][i]:'#efa47d';
-  const outfit=elf?['#392459','#173953','#3f2045'][i%3]:live?['#f5f1de',black,'#eed592','#252330','#231b31'][i]:lady?white:n===1?zombie?scarlet:'#737997':blue;
-  const accent=elf?['!#b49aff','!#58fff7','!#ff77bb'][i%3]:live?['#a53147',blue,white,black,scarlet][i]:lemon;
-  const root=group(new T.Group()),body=group(root),head=group(body,0,.924,0);
-  part(root,shadowMat,0,.01,0,.68,.008,.42,tube);
-  part(body,outfit,0,.578,0,.455,.434,.29,cap);
-  part(body,black,0,.392,0,.38,.055,.255);
-  part(body,accent,0,.393,.137,.08,.052,.024);
-  if(n===2&&!lady&&emblem.naturalWidth){
-   if(!cache.has('logo'))cache.set('logo',texture(layer(64,24,()=>{box(0,0,64,24,'white');g.drawImage(emblem,0,0,64,24)})));
-   part(body,cache.get('logo'),0,.63,.15,.32,.12,.012)
-  }
-  if(lady||n===1&&e.boss)for(let j=0;j<3;j++)part(body,[lemon,blue,scarlet][j],.102,.687-j*.022,.138,.105,.023,.018);
-  if(live)part(body,accent,0,.74,.133,.25,.055,.03);
-  part(head,skin,0,0,0,.389,.402,.37,ball);
-  part(head,skin,0,-.052,.04,.27,.212,.246,cap);
-  const limbs=[];
-  for(let s of [-1,1]){
-   let arm=group(body,s*.232,.736,0),leg=group(body,s*.108,.381,0);
-   part(arm,outfit,0,-.081,0,.15,.215,.159,cap);
-   part(arm,lady?white:skin,0,-.234,.023,.11,.17,.118,tube);
-   part(arm,skin,0,-.32,.055,.147,.146,.16,ball);
-   part(leg,lady?'#e9cbbf':'#303051',0,-.164,0,.157,.333,.17,tube);
-   part(leg,black,0,-.33,.042,.174,.102,.25);
-   part(leg,white,0,-.37,.042,.177,.024,.25);
-   limbs.push({arm,leg,s});
-   part(head,skin,s*.181,.001,0,.085,.116,.089,ball);
-   if(elf)part(head,skin,s*.236,.014,0,.123,.246,.096,cone).rotation.z=-s*1.03;
-   part(head,zombie?lemon:white,s*.073,.009,.172,.105,.059,.02);
-   part(head,black,s*.067,.008,.186,.042,.057,.012);
-   part(head,brown,s*.073,.057,.176,.111,.022,.024).rotation.z=s*(zombie?.34:.09);
-   if(lady)part(head,brown,s*.185,-.049,-.021,.092,.48,.211,cap);
-   if(live&&i===1)part(head,black,s*.078,.005,.198,.144,.086,.016,cap);
-   if(live&&i>=3)part(head,black,s*.201,0,0,.086,.168,.149,tube)
-  }
-  part(head,zombie?black:'#912e37',0,-.088,.165,.145,zombie?.082:.036,.026);
-  part(head,white,0,-.079,.18,.114,.016,.008);
-  if(elf){
-   part(head,black,0,.172,0,.664,.044,.62,tube);
-   part(head,'#121021',0,.285,0,.424,.22,.42,tube);
-   part(head,outfit,0,.223,0,.433,.072,.433,tube);
-   part(head,accent,0,.209,0,.438,.017,.438,tube);
-   part(head,black,0,.272,.219,.163,.153,.024);
-   for(let s of [-1,1]){
-    part(head,accent,s*.056,.269,.236,.022,.105,.012);
-    part(head,accent,s*.026,.294,.236,.022,.081,.012).rotation.z=s*-.72
+  const n=level,live=n===4,elf=n===3,star=n===2&&e.boss;
+  const id=live?e.actor.id:elf?e.id%3:n===2?e.kind:+!!e.boss;
+  const sequence=n===1?8:n===2?24:elf?8:16;
+  const size=live?1.34:elf?1.01:e.boss?1.37:1.14;
+  const root=new T.Group(),phase=e.phase??(live?id*3:e.id);
+  const mesh=add(root,new T.Mesh(cube,pixelMaterial));
+  const shadow=part(root,shadowMat,0,.009,0,.65,.009,.39,tube);
+  function pose(f){
+   const key=(n*10+id)*32+f;
+   if(!volumes.has(key)){
+    let frame;
+    if(live)frame=e.actor.poses[f];
+    else if(elf)frame=elves[id*8+f];
+    else if(n===2)frame=danceFrame(id,f,false);
+    else {
+     const source=e.boss?bossSprite:zombie;
+     frame=layer(44,72,()=>{
+      const stride=Math.sin(f*Math.PI/4);
+      g.drawImage(source,0,0,44,54,0,0,44,54);
+      for(let side of [-1,1]){
+       const lift=Math.round(4*Math.max(0,stride*side)),x=side<0?0:22;
+       g.drawImage(source,x,54,22,18,x,54,22,18-lift)
+      }
+     })
+    }
+    volumes.set(key,sculpt(frame,size,elf?32:frame.width/2,n))
    }
-  }else if(n===1||n===2&&!lady){
-   let f=n===1?zombie?scarlet:blue:blue;
-   part(head,f,-.03,.16,0,.463,.155,.415,ball).rotation.z=.16;
-   part(head,black,0,.111,0,.405,.039,.392,tube);
-   part(head,lemon,0,.158,.201,.062,.058,.023);
-   if(e.boss){part(head,blue,0,.108,.18,.37,.033,.232);part(head,scarlet,.133,.162,.002,.142,.133,.29,ball)}
-  }else if(i!==3){
-   for(let k=-2;k<=2;k++)part(head,i===1?'#154ce9':lady?brown:black,k*.067,.157+.023*Math.cos(k),-.019,.2,.15+(i===1?.109:0),.36,ball).rotation.z=.24;
-   if(i===4)part(head,scarlet,0,.15,0,.447,.06,.418,tube)
+   return volumes.get(key)
   }
-  let mist=[];
-  if(lady)for(let j=0;j<12;j++)mist.push(part(root,'!#ccffff',0,0,0,.12,.11,.15,ball));
+  let meter,bar,smoke=[];
   if(live){
-   part(root,black,0,1.48,0,.78,.062,.012);
-   root.meter=part(root,'!#53ffff',0,1.48,.011,.744,.029,.012)
+   bar=group(root);part(bar,black,0,0,0,.76,.056,.012);
+   meter=part(bar,'!#53ffff',0,0,.011,.72,.025,.012)
   }
-  root.scale.setScalar(elf?.84:e.boss?1.12:1);
+  if(star)for(let i=0;i<13;i++)smoke.push(part(root,'!#c3ffff',0,0,0,.08,.08,.09,ball));
+  let lastFrame=-1;
   root.tick=o=>{
-   const t=clock*(elf?10:n===2?6.7:8)+(o.phase||i||0),q=Math.sin(t),w=Math.cos(t);
-   root.position.set(o.x,0,o.y);root.rotation.y=Math.atan2(p.x-o.x,p.y-o.y);
-   if(live){root.meter.scale.x=.744*o.h/20;root.meter.position.x=(root.meter.scale.x-.744)/2}
-   body.position.y=live&&i===1?.28*Math.abs(q):.035*Math.abs(q);
-   body.rotation.z=n===2||live&&i===0?.18*q:live&&i===2?.135*q:.045*q;
-   body.rotation.x=elf?.19:live&&i===4?.42+.38*q:zombie?.14:0;
-   body.scale.y=live&&i===4?.83+.16*w:1;
-   body.rotation.y=live&&i===4?Math.PI+.34*w:n===2?.39*w:0;
-   head.rotation.y=-body.rotation.y*.35;
-   for(let {arm,leg,s} of limbs){
-    leg.rotation.x=s*q*.48;arm.rotation.x=zombie?-1.35+s*q*.19:elf?-.91+s*q*.31:s*q*.62;
-    arm.rotation.z=s*(n===2?1.88+.91*w:live&&i===3?2+q:live&&i===0?1.3+s*q:live&&i===2?.68:.2)
+   const t=clock*(live?14:n===2?16.5:10)+phase;
+   if(!(o.ice>0)||lastFrame<0)lastFrame=Math.floor(t)%sequence;
+   mesh.geometry=pose(lastFrame);
+   mesh.material=o.ice>.24?coldPixel:o.stun>0||o.blink>0?litPixel:pixelMaterial;
+   root.position.set(o.x,0,o.y);
+   const dx=p.x-o.x,dz=p.y-o.y;
+   root.rotation.y=Math.atan2(dx,dz);
+   const angle=Math.sin(t*Math.PI*2/sequence);
+   mesh.rotation.y=(elf?.27:live&&id===4?.16:.11)*angle;
+   mesh.rotation.z=n===1?.036*angle:0;
+   mesh.position.y=n===1?.026*Math.abs(angle):0;
+   mesh.position.z=o.stun>0?-.04:0;
+   if(live){
+    bar.position.y=mesh.geometry.boundingBox.max.y+.063;
+    meter.scale.x=.72*o.h/o.max;meter.position.x=(meter.scale.x-.72)/2;
+    root.nameY=bar.position.y+.04;
+    if(id===1)shadow.scale.x=.65-.2*Math.max(0,angle)
    }
-   mist.forEach((m,j)=>{let a=j*2.4+clock*3;m.position.set(.64*Math.cos(a),(clock*.71+j/11)%1.4,.52*Math.sin(a));m.scale.setScalar(.082+.052*Math.sin(a))});
-   body.rotation.x-=o.stun>0||o.blink>0?.23:0;
-   if(o.ice>.24)body.rotation.z=.3
+   smoke.forEach((m,j)=>{let a=j*2.4+clock*3;m.position.set(.59*Math.cos(a),(clock*.71+j/11)%1.4,.42*Math.sin(a));m.scale.setScalar(.08+.05*Math.sin(a))})
   };
   return root
  }
@@ -225,7 +252,17 @@ function motor64(T){
  for(let ring of rings)ring.rotation.x=Math.PI/2;
  part(pulse,black,0,.084,-.046,.1,.07,.19);
  let lamp=part(pulse,lemon,0,.09,.054,.073,.026,.012);
+ let loadedLevel;
  return function draw(W){
+  if(loadedLevel!==level){
+   const previous=cache.get(loadedLevel);
+   if(previous){
+    for(const model of previous.models.values())previous.scene.remove(model);
+    previous.models.clear()
+   }
+   for(const geometry of volumes.values())geometry.dispose();
+   volumes.clear();loadedLevel=level
+  }
   if(renderer.getContext().isContextLost())return false;
   if(!cache.has(level))cache.set(level,world(level));
   let {scene,water,models}=cache.get(level);
@@ -236,7 +273,7 @@ function motor64(T){
    models.get(e).tick(e)
   }
   water.forEach((m,i)=>m.position.y=2.34+.3*Math.sin(i+clock*8));
-  let width=Math.round(320*W/480);
+  let width=Math.round(240*W/270);
   if(renderer.domElement.width!==width){renderer.setSize(width,240,false);cam.aspect=W/270;cam.updateProjectionMatrix()}
   let bg=[null,city,jungle,plaza,night][level],size=bg.width,shift=(p.a+Math.PI/2)*size/(2*Math.PI)*(size===480?3:2);
   for(let x=W/2-(level===2?319:240)-shift%size-size*2;x<W;x+=size)c.drawImage(bg,Math.floor(x),level===1?-42:0);
@@ -257,7 +294,7 @@ function motor64(T){
   c.imageSmoothingEnabled=false;c.drawImage(renderer.domElement,0,0,W,270);
   if(level===4)for(let o of enemies){
    if(!clear(o.x-p.x,o.y-p.y))continue;
-   v.set(o.x,1.51,o.y).project(cam);
+   v.set(o.x,models.get(o).nameY,o.y).project(cam);
    if(v.z>0&&v.z<1&&Math.abs(v.x)<1)label(namesLive[o.id],W*(1+v.x)/2,135*(1-v.y)-2,9,cream,'center')
   }
   return true

@@ -508,19 +508,21 @@ function liveStart(){
 }
 function makePose(id,f){
  return layer(92,112,()=>{
- const t=f*Math.PI/8,s=Math.sin(t),v=Math.cos(t),hop=id===1?Math.round(12*Math.max(0,s)):0,low=id===4?Math.round(14+11*s):0;
- const hip=46+Math.round([s*8,0,s*5,s*2,8*v][id]),x=hip+Math.round([v*5,0,-s*4,s*2,-7][id]),y=low-hop+Math.round(3*Math.abs(v)),skin=['#ecac75','#c98060','#b66b50','#f2bd91','#bd745b'][id],light=['#ffcf93','#f2ae83','#eb9b79','#ffdbb4','#e79b75'][id],shirt=['#fbefdc','#252341','#c7ac74','#263549','#272039'][id];
+ const t=f*Math.PI/8,s=Math.sin(t),v=Math.cos(t),hop=id===1?Math.round(12*Math.max(0,s)):0,low=id===4?Math.round(8+8*s):0;
+ const hip=46+Math.round([s*8,0,s*5,s*2,5*v][id]),x=hip+Math.round([v*5,0,-s*4,s*2,-3+2*v][id]),y=id===4?low:low-hop+Math.round(3*Math.abs(v)),skin=['#ecac75','#c98060','#b66b50','#f2bd91','#bd745b'][id],light=['#ffcf93','#f2ae83','#eb9b79','#ffdbb4','#e79b75'][id],shirt=['#fbefdc','#252341','#c7ac74','#263549','#272039'][id];
  function line(x,y,u,v,w,f){let n=Math.ceil(Math.max(1,Math.abs(u-x),Math.abs(v-y)));for(let j=0;j<=n;j++)box(Math.round(x+(u-x)*j/n)-w/2,Math.round(y+(v-y)*j/n)-w/2,w,w,f)}
  for(let a of [-1,1]){
  let foot=46+a*(id===4?21:id===2?3:10)+Math.round((id===2?8:4)*s*a),fy=105-hop-Math.round(Math.max(0,s*a)*7),knee=foot+a*(id===4?7:1);
- for(let w of [13,9]){let color=w===13?ink:id===2?'#70456f':'#374467';line(hip+a*7,71+y,knee,88-hop,w,color);line(knee,88-hop,foot,fy,w-2,color)}
+ if(id===4){foot=46+a*20;fy=105;knee=foot+a*Math.round(2+y*.42)}
+ let kneeY=id===4?Math.round(86+.39*y):88-hop;
+ for(let w of [13,9]){let color=w===13?ink:id===2?'#70456f':'#374467';line(hip+a*7,71+y,knee,kneeY,w,color);line(knee,kneeY,foot,fy,w-2,color)}
  box(foot-6,fy-1,14,6,ink);box(foot-5,fy,12,3,id===2?gold:cream);
  let ex=x+a*22,ey=y+57,hx=x+a*28,hy=y+60;
  if(id===0){ey+=12*s*a;hx+=v*6;hy=ey-16}
  if(id===1){ey-=hop;hy=ey-13;hx+=a*6}
  if(id===2){ex=x+a*19;ey=y+60;hx=ex+8*s*a;hy=ey+13}
  if(id===3){ex=x+a*26;ey=44+y+a*12*v;hx=ex+a*7*s;hy=ey-17}
- if(id===4){ex=hip+a*23;ey=58+y;hx=knee;hy=87}
+ if(id===4){ex=hip+a*23;ey=64+y;hx=knee;hy=kneeY-2}
  for(let w of [12,8]){line(x+a*10,47+y,ex,ey,w,w===12?ink:shirt);line(ex,ey,hx,hy,w-3,w===12?ink:skin)}
  box(hx-4,hy-4,8,8,light)
  }
@@ -530,7 +532,7 @@ function makePose(id,f){
  if(id===1){box(x-1,y+54,2,20,ink);box(x-6,y+52,12,9,'#1550d8');label('C',x,y+59,8,'white','center')}
  if(id===2){poly(cream,x-12,y+48,x+13,y+53,x+10,y+58,x-8,y+51);box(hip-12,y+66,24,2,cream);box(hip-2,y+61,4,4,gold)}
  if(id===4)label('AFRO',x,y+58,8,'#46edc2','center');
- g.translate(x,id===1?Math.max(9,y+13):y+13);if(id===0)g.rotate(.15*s);if(id===4)g.rotate(-.18);
+ g.translate(x,id===1?Math.max(9,y+13):y+13);if(id===0)g.rotate(.15*s);if(id===4)g.rotate(-.09+.045*v);
  poly(ink,-16,7,-10,0,9,0,16,7,15,23,6,33,-6,33,-15,24);
  poly(skin,-14,8,-9,2,8,2,14,9,13,23,5,31,-5,31,-13,23);
  poly(light,-12,9,-8,3,7,3,10,10,8,21,0,24,-10,21);
@@ -546,7 +548,7 @@ function makePose(id,f){
 const actors=namesLive.map((name,id)=>{
  const poses=Array.from({length:16},(_,frame)=>makePose(id,frame));
  const atlas=layer(92*16,112,()=>poses.forEach((pose,f)=>g.drawImage(pose,f*92,0)));
- return Object.freeze({name,id,atlas,portrait:poses[0]})
+ return Object.freeze({name,id,atlas,poses:Object.freeze(poses),portrait:poses[0]})
 });
 function host(id){return actors[id].portrait}
 let liveOrder=[];
@@ -645,7 +647,7 @@ for(let i=0;i<95;i++){let x=rnd()*96,y=rnd()*96,w=rnd()*22+4;box(x,y,w,rnd()*21,
 for(let j=0;j<5;j++)for(let i=0;i<45;i++){let x=rnd()*96,y=j*3+rnd()*10;box(x,y,3+rnd()*10,3+rnd()*14,'#174740');box(x,y,7,5,'#46813a');box(x,y,4,2,'#a0c749')}
 for(let i=0;i<15;i++){let x=rnd()*96;box(x,0,2,10+rnd()*52,'#265434');box(x,11+rnd()*14,3,3,k===2?'#ff6651':gold)}
 }));
-function danceFrame(kind,frame){
+function danceFrame(kind,frame,mist=true){
 return layer(96,96,()=>{
 const star=kind===0,t=frame*Math.PI/12,s=Math.sin(t),up=Math.abs(Math.cos(t)),x=48+Math.round(5*s),y=~~(4+up*4),skin=['#e7a078','#bf744e','#efad77','#914c36'][kind],bright=['#ffcca0','#f8ac78','#ffdb9c','#d78756'][kind],shirt=star?'#fff6dc':'#1176ef',dark=star?'#b7b3bc':'#122b98',hair='#331d25';
 function limb(x1,y1,x2,y2,w,f){let N=Math.max(Math.abs(x2-x1),Math.abs(y2-y1),1);for(let i=0;i<=N;i++)box(Math.round(x1+(x2-x1)*i/N)-w/2,Math.round(y1+(y2-y1)*i/N)-w/2,w,w,f)}
@@ -654,7 +656,7 @@ for(let i=0;i<38;i++){let a=i*.49+t*2,r=27+9*Math.cos(i*.4+t),X=x+Math.cos(a)*r,
 if((Math.sin(a)>0)!==front)continue;
 let w=4+(i%5)*2;box(X-w/2,Y,w,6,'#d5faff55');box(X-w/2+2,Y-2,w-2,5,'#f6ffff55');box(X,Y-4,3,2,'#fffceaac')
 }}
-if(star)smoke(false);
+if(star&&mist)smoke(false);
 for(let a of [-1,1]){
 let lift=Math.max(0,s*a),fx=48+a*(11+Math.round(5*lift)),fy=91-Math.round(lift*11),kx=fx+Math.round(4*s),ky=74-5*lift;
 for(let w of [12,9]){let f=w===12?ink:star?'#353052':'#224278';limb(x+a*7,59,kx,ky,w,f);limb(kx,ky,fx,fy-3,w-2,f)}
@@ -683,7 +685,7 @@ poly('#704338',-15,19,-11,7,-2,3,-10,10,-15,35);poly('#633b34',4,3,13,9,17,30,12
 }else{
 poly(ink,-18,10,-19,5,-11,0,7,-3,17,3,15,10,4,9,-10,12);
 poly('#155aea',-17,8,-16,5,-9,1,6,-1,15,4,13,8,3,7,-9,10);box(-10,3,14,2,'#54bdff');box(7,3,4,4,gold)}
-g.restore();if(star)smoke(true)
+g.restore();if(star&&mist)smoke(true)
 })}
 const steps=[];
 function dancer(e){let n=(Math.floor(clock*16.5)+e.phase)%24,k=e.kind*24+n;return steps[k]??=danceFrame(e.kind,n)}
