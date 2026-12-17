@@ -117,3 +117,11 @@ main:not(.home) #tribute,.home footer{display:none}
  .home .credit{width:44cqw;left:calc(50% - 43cqw)}
  .home .badges{width:16cqw;left:calc(50% - 29cqw)}
 }
+
+.mark64{position:absolute;left:calc(50% + 3.8cqw);top:46%;color:#ffde33;transform:skew(-12deg) rotate(-9deg);font:1000 6.8cqw/.9 Arial,sans-serif;letter-spacing:-.08em;-webkit-text-stroke:.16cqw #56152f;text-shadow:0 .28cqw #ff5331,0 .6cqw #9f1432,.4cqw .9cqw #130e36;filter:drop-shadow(0 0 .35cqw #200c24)}
+@media(max-aspect-ratio:16/9){.mark64{left:52%;top:54%;font-size:5.4cqw}}
+#picker{background:radial-gradient(ellipse at top,#342352,#100b1c 80%)}
+#picker [data-level]{border-bottom:.55cqw solid var(--accent);background:linear-gradient(110deg,#1b1028,#312042)}
+.home .mark64{left:calc(50% + 4.7cqw);top:49%;font-size:5.7cqw}
+@media(max-width:950px){.home .mark64{top:52%}}
+#picker small{font-style:italic}
