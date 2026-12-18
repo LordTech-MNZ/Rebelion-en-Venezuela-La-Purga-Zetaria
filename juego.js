@@ -10,7 +10,7 @@ let g=c,seed=45;function rnd(){return(seed=seed*16807%2147483647)/2147483647}
 function box(x,y,w,h,f){g.fillStyle=f;g.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
 function label(t,x,y,n,f=cream,a='left'){g.font='900 '+n+'px monospace';g.fillStyle=f;g.textAlign=a;g.fillText(t,x,y)}
 function poly(f,...p){g.fillStyle=f;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill()}
-function layer(w,h,fn){let l=document.createElement('canvas');l.width=w;l.height=h;let old=g;g=l.getContext('2d');g.imageSmoothingEnabled=false;fn();g=old;return l}
+function layer(w,h,fn){let l=document.createElement('canvas');l.width=w;l.height=h;let old=g;g=l.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;fn();g=old;return l}
 c.imageSmoothingEnabled=false;
 function flag(x,y){[gold,'#2650bd','#ea2839'].forEach((f,i)=>box(x,y+i*4,20,4,f));for(let i=0;i<8;i++)box(x+3+i*2,y+6-1.6*Math.sin(i*.45),1,1,'white')}
 const city=layer(480,270,()=>{
@@ -414,6 +414,12 @@ function checkCap(){
 }
 queueMicrotask(()=>{clip.onplaying=clip.onpause=capMix});
 voice.onplaying=voice.onpause=fadeBeat;
+function audioBytes(text){
+ if(Uint8Array.fromBase64)return Uint8Array.fromBase64(text).buffer;
+ const raw=atob(text),bytes=new Uint8Array(raw.length);
+ for(let k=0;k<raw.length;k++)bytes[k]=raw.charCodeAt(k);
+ return bytes.buffer
+}
 function beat(){
  if(state!=='play'||level!==4||!enabled){
   if(bgNode){bgOffset=(bgOffset+ac.currentTime-bgStart)%bgBuffer.duration;bgNode.stop();bgNode.disconnect();bgNode=null}
@@ -421,7 +427,7 @@ function beat(){
   return
  }
  if(!bgBuffer){
-  if(!bgLoading)bgLoading=ac.decodeAudioData(Uint8Array.from(atob(bgData),c=>c.charCodeAt(0)).buffer).then(data=>{bgBuffer=data;beat()}).catch(()=>{bgLoading=null;$('#musicStatus').textContent='No se pudo cargar la pista'});
+  if(!bgLoading)bgLoading=ac.decodeAudioData(audioBytes(bgData)).then(data=>{bgBuffer=data;beat()}).catch(()=>{bgLoading=null;$('#musicStatus').textContent='No se pudo cargar la pista'});
   return
  }
  if(bgNode)return;
@@ -434,8 +440,8 @@ let candidate=-1,stableFor=0,voiceSource=null,voiceGain=null,voiceOffset=0,voice
 const banks=[],pending=[];
 function prepareVoice(id){
  if(pending[id])return;
- const bytes=Uint8Array.from(atob(channels[id].split(',')[1]),c=>c.charCodeAt(0));
- pending[id]=ac.decodeAudioData(bytes.buffer).then(buf=>{
+ const bytes=audioBytes(channels[id].slice(channels[id].indexOf(',')+1));
+ pending[id]=ac.decodeAudioData(bytes).then(buf=>{
   banks[id]=buf;
   if(id===speaker)syncVoice()
  }).catch(()=>{banks[id]=false;if(id===speaker)syncVoice()})
@@ -504,7 +510,7 @@ function liveStart(){
  p={x:7.5,y:12.5,a:-Math.PI/2};hp=100;ammo=15;
  score=clock=delay=reload=flash=hurt=hit=radio=bob=rest=0;wave=1;
  enemies=[[7.5,8.6],[5.3,8.1],[9.7,8.1],[2.5,11.5],[12.5,11.5]].map(([x,y],id)=>Object.defineProperty({x,y,id,h:20,max:20,cool:0,stun:0},"actor",{value:actors[id]}));
- liveOrder=[];tune(-1);voiceStrength=1;for(let id=0;id<5;id++)prepareVoice(id)
+ liveOrder=[];tune(-1);voiceStrength=1;prepareVoice(0);for(let id=1;id<5;id++)setTimeout(()=>{if(level===4)prepareVoice(id)},id*70)
 }
 function makePose(id,f){
  return layer(92,112,()=>{
@@ -912,4 +918,48 @@ if(live)liveHud();if(dance&&clock<4){box(109,47,262,25,'#102137df');label('CORIN
 if(radio>0){box(82,199,288,37,ink);c.drawImage(bossSprite,2,0,39,35,84,200,39,35);label('CAPRILES  //  PARODIA',240,212,9,gold,'center');label('«Coño que manguangua vale»',240,229,13,cream,'center')}
 else if(rest>0){box(151,93,178,25,ink);label(live?'¡FUERA DEL AIRE!':wave===3&&dance?'SIGUE · LA PLAZA':wave===3&&!dance?'SIGUE · SALTO ÁNGEL':'¡OLEADA SUPERADA!',240,110,13,gold,'center')}
 c.restore();}
-function loop(t){if(state!=='play')return;update(Math.max(0,Math.min(.05,(t-last)/1000)));last=t;if(state==='play'){render();frameId=requestAnimationFrame(loop)}}
+// No avanzar la simulación ni consumir munición mientras se prepara el mapa.
+function loop(t){
+ if(state!=='play')return;
+ if(engine64!==false&&!warmed64.has(level)){
+  const progress=engine64?.progress(level)||0;
+  const mid=cv.width/2,tint=cards[level-1][2];
+  box(0,0,cv.width,270,ink);
+  c.drawImage(picker.querySelector('[data-level="'+level+'"] img'),mid-54,36,108,96);
+  label('0'+level+'  /  '+cards[level-1][0].toUpperCase(),mid,156,15,tint,'center');
+  box(mid-82,171,164,6,'#413755');box(mid-82,171,164*progress,6,tint);
+  label('PREPARANDO ESCENARIO  '+Math.floor(progress*100)+'%',mid,197,9,cream,'center');
+  last=t;frameId=requestAnimationFrame(loop);return
+ }
+ const before=level;
+ update(Math.max(0,Math.min(.05,(t-last)/1000)));last=t;
+ if(state==='play'){
+  if(before===level||warmed64.has(level)||engine64===false)render();
+  frameId=requestAnimationFrame(loop)
+ }
+}
+
+let priority64=1;
+const warmed64=new Set();
+function warm64(){
+ if(engine64===false||warmed64.size===4)return;
+ const playing=state==='play';
+ const next=playing?(rest>0&&level<4&&(level===3||wave===3)?level+1:level):priority64;
+ const target=!warmed64.has(next)?next:playing?0:[1,2,3,4].find(i=>!warmed64.has(i));
+ if(target)try{
+  engine64??=motor64(window.THREE);
+  if(engine64.warm(target,!playing?5:target===level?8:3))warmed64.add(target)
+ }catch(err){console.warn('Modo compatible',err);engine64=false;return}
+ if(!target)setTimeout(schedule64,60);
+ else if(playing&&target===level)setTimeout(warm64,4);
+ else schedule64()
+}
+function schedule64(){
+ if(window.requestIdleCallback)requestIdleCallback(warm64,{timeout:100});
+ else setTimeout(warm64,16)
+}
+for(const option of picker.querySelectorAll('[data-level]')){
+ const prioritize=()=>{priority64=Number(option.dataset.level)};
+ option.addEventListener('focus',prioritize);option.addEventListener('pointerenter',prioritize)
+}
+requestAnimationFrame(()=>requestAnimationFrame(schedule64));

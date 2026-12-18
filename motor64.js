@@ -39,6 +39,7 @@ function motor64(T){
   }
  }
  function world(n){
+  const grid=[null,caracas,tepui,square,liveMap][n];
   let scene=new T.Scene(),cityMap=n===1||n===4,night=n===4,park=n===3,forest=n===2;
   let land=group(scene),water=[];
   lights(scene,night);scene.fog=new T.Fog([0,0xcf8584,0x8cdad3,0xffc684,0x553a98][n],2.8,night?15:21);
@@ -118,10 +119,18 @@ function motor64(T){
  litPixel.emissive.setHex(0x983d28);
  coldPixel.emissive.setHex(0x207fbc);
  const linear=Array.from({length:256},(_,i)=>new T.Color(i/255,0,0).convertSRGBToLinear().r);
+ // Reutilizar el espacio temporal entre poses. Cada cara contiene cuatro vértices.
+ const coords=new Int8Array(16384*12),colors=new Uint8Array(coords.length),normals=new Int8Array(coords.length);
+ const triangles=new Uint16Array(16384*6);
+ for(let i=0,j=0;i<triangles.length;i+=6,j+=4){
+  triangles[i]=triangles[i+3]=j;triangles[i+1]=j+1;
+  triangles[i+2]=triangles[i+4]=j+2;triangles[i+5]=j+3
+ }
+ const depths=new Int16Array(112*112);
  function sculpt(src,height,center,kind){
   const w=src.width,h=src.height,step=height/h;
   const rgba=src.getContext('2d').getImageData(0,0,w,h).data;
-  const depth=new Int16Array(w*h),pos=[],rgb=[],indices=[];
+  const depth=depths.subarray(0,w*h);depth.fill(0);let cursor=0,highest=0;
   // La distancia al borde da grosor a cada volumen, sin rellenar los huecos.
   for(let j=0;j<w*h;j++)if(rgba[4*j+3]>=128)depth[j]=Math.min(j%w?depth[j-1]:0,j>=w?depth[j-w]:0)+1;
   for(let j=w*h-1;j>=0;j--)if(depth[j])depth[j]=Math.min(depth[j],1+(j%w===w-1?0:depth[j+1]),1+(j+w>=depth.length?0:depth[j+w]));
@@ -133,16 +142,24 @@ function motor64(T){
    depth[j]=2*Math.max(1,Math.round(Math.sqrt(d*(2*r-d))/2));
   }
   function face(j,x,y,z,dx,dy,dz,ux,uy,uz,shade){
-   const b=pos.length/3;
    x-=center;y=h-y;
-   const R=linear[rgba[4*j]]*shade,G=linear[rgba[4*j+1]]*shade,B=linear[rgba[4*j+2]]*shade;
-   pos.push(x,y,z,x+dx,y+dy,z+dz,x+dx+ux,y+dy+uy,z+dz+uz,x+ux,y+uy,z+uz);
-   for(let k=0;k<4;k++)rgb.push(R,G,B);
-   indices.push(b,b+1,b+2,b,b+2,b+3)
+   const R=Math.round(linear[rgba[4*j]]*shade*255),G=Math.round(linear[rgba[4*j+1]]*shade*255),B=Math.round(linear[rgba[4*j+2]]*shade*255);
+   // Caras ortogonales: las normales se conocen al emitir cada cara.
+   const nx=Math.sign(dy*uz-dz*uy)*127,ny=Math.sign(dz*ux-dx*uz)*127,nz=Math.sign(dx*uy-dy*ux)*127;
+   let b=cursor;
+   coords[b]=x;coords[b+1]=y;coords[b+2]=z;
+   coords[b+3]=x+dx;coords[b+4]=y+dy;coords[b+5]=z+dz;
+   coords[b+6]=x+dx+ux;coords[b+7]=y+dy+uy;coords[b+8]=z+dz+uz;
+   coords[b+9]=x+ux;coords[b+10]=y+uy;coords[b+11]=z+uz;
+   for(let k=0;k<4;k++,b+=3){
+    colors[b]=R;colors[b+1]=G;colors[b+2]=B;
+    normals[b]=nx;normals[b+1]=ny;normals[b+2]=nz
+   }
+   cursor+=12
   }
   const palette=new Uint32Array(rgba.buffer);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   let j=y*w+x,d=depth[j];if(!d)continue;
+   let j=y*w+x,d=depth[j];if(!d)continue;if(!highest)highest=h-y;
    let left=x?depth[j-1]:0,right=x<w-1?depth[j+1]:0,top=y?depth[j-w]:0,bottom=y<h-1?depth[j+w]:0;
    for(let sign of [1,-1]){
     if(left<d)face(j,x,y+1,sign===1?left:-d,0,0,d-left,0,1,0,.68);
@@ -156,16 +173,18 @@ function motor64(T){
    face(j,x,y+1,d,run,0,0,0,1,0,1);
    face(j,x,y,-d,run,0,0,0,-1,0,.63)
   }
-  let geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  geo.setAttribute('color',new T.Uint8BufferAttribute(Uint8Array.from(rgb,c=>Math.round(c*255)),3,true));
-  geo.setIndex(indices);geo.scale(step,step,step);geo.computeVertexNormals();
-  geo.setAttribute('normal',new T.Int8BufferAttribute(Int8Array.from(geo.attributes.normal.array,v=>Math.round(v*127)),3,true));
-  geo.computeBoundingBox();
+  if(cursor>coords.length)throw Error('Demasiadas caras en la pose');
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.BufferAttribute(coords.slice(0,cursor),3));
+  geo.setAttribute('color',new T.BufferAttribute(colors.slice(0,cursor),3,true));
+  geo.setAttribute('normal',new T.BufferAttribute(normals.slice(0,cursor),3,true));
+  geo.setIndex(new T.BufferAttribute(triangles.slice(0,cursor/2),1));
+  geo.userData={step,top:highest*step};
+  geo.boundingSphere=new T.Sphere(new T.Vector3(0,h/2,0),h*.84);
   return geo
  }
- function figure(e){
-  const n=level,live=n===4,elf=n===3,star=n===2&&e.boss;
+ function figure(e,n=level){
+  const live=n===4,elf=n===3,star=n===2&&e.boss;
   const id=live?e.actor.id:elf?e.id%3:n===2?e.kind:+!!e.boss;
   const sequence=n===1?8:n===2?24:elf?8:16;
   const size=live?1.34:elf?1.01:e.boss?1.37:1.14;
@@ -194,6 +213,7 @@ function motor64(T){
    }
    return volumes.get(key)
   }
+  root.pose=pose;
   let meter,bar,smoke=[];
   if(live){
    bar=group(root);part(bar,black,0,0,0,.76,.056,.012);
@@ -204,7 +224,7 @@ function motor64(T){
   root.tick=o=>{
    const t=clock*(live?14:n===2?16.5:10)+phase;
    if(!(o.ice>0)||lastFrame<0)lastFrame=Math.floor(t)%sequence;
-   mesh.geometry=pose(lastFrame);
+   mesh.geometry=pose(lastFrame);mesh.scale.setScalar(mesh.geometry.userData.step);
    mesh.material=o.ice>.24?coldPixel:o.stun>0||o.blink>0?litPixel:pixelMaterial;
    root.position.set(o.x,0,o.y);
    const dx=p.x-o.x,dz=p.y-o.y;
@@ -215,7 +235,7 @@ function motor64(T){
    mesh.position.y=n===1?.026*Math.abs(angle):0;
    mesh.position.z=o.stun>0?-.04:0;
    if(live){
-    bar.position.y=mesh.geometry.boundingBox.max.y+.063;
+    bar.position.y=mesh.geometry.userData.top+.063;
     meter.scale.x=.72*o.h/o.max;meter.position.x=(meter.scale.x-.72)/2;
     root.nameY=bar.position.y+.04;
     if(id===1)shadow.scale.x=.65-.2*Math.max(0,angle)
@@ -253,15 +273,14 @@ function motor64(T){
  part(pulse,black,0,.084,-.046,.1,.07,.19);
  let lamp=part(pulse,lemon,0,.09,.054,.073,.026,.012);
  let loadedLevel;
- return function draw(W){
+ function draw(W){
   if(loadedLevel!==level){
    const previous=cache.get(loadedLevel);
    if(previous){
     for(const model of previous.models.values())previous.scene.remove(model);
     previous.models.clear()
    }
-   for(const geometry of volumes.values())geometry.dispose();
-   volumes.clear();loadedLevel=level
+   loadedLevel=level
   }
   if(renderer.getContext().isContextLost())return false;
   if(!cache.has(level))cache.set(level,world(level));
@@ -299,4 +318,44 @@ function motor64(T){
   }
   return true
  }
+
+ // Construir los escenarios y las poses en ratos libres, antes del primer uso.
+ const ready=new Set(),jobs=new Map(),progress=[0,0,0,0,0];
+ draw.progress=n=>progress[n];
+ function* prepare(n){
+  if(!cache.has(n))cache.set(n,world(n));
+  progress[n]=.1;yield;
+  const count=[0,2,4,3,5][n],frames=[0,8,24,8,16][n];
+  const actors3D=Array.from({length:count},(_,id)=>figure({
+   id,kind:id,boss:n===1?id===1:n===2&&id===0,phase:0,actor:actors[id]
+  },n));
+  const scene=cache.get(n).scene;
+  // Calentar los programas de sombreado y texturas en un fotograma fuera de pantalla.
+  const camera=cam.clone();
+  camera.position.set(7.5,.62,12.5);camera.rotation.set(0,0,0);
+  const preview=new T.Mesh(actors3D[0].pose(0),pixelMaterial);
+  preview.scale.setScalar(preview.geometry.userData.step);
+  preview.position.set(7.5,0,8.5);
+  scene.add(preview);
+  try{
+   renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(hand,handCam)
+  }finally{scene.remove(preview)}
+  progress[n]=.2;yield;
+  let done=0;
+  for(let f=0;f<frames;f++)for(let model of actors3D){
+   model.pose(f);progress[n]=.2+.8*(++done)/(frames*count);yield
+  }
+  ready.add(n)
+ }
+ draw.warm=(n,ms)=>{
+  if(ready.has(n))return true;
+  if(n===2&&!emblem.complete)return false;
+  if(!jobs.has(n))jobs.set(n,prepare(n));
+  const start=performance.now();
+  do{
+   if(jobs.get(n).next().done){jobs.delete(n);return true}
+  }while(performance.now()-start<ms);
+  return false
+ };
+ return draw
 }
