@@ -90,7 +90,26 @@ for(let x of [10,56]){box(x,12,30,21,ink);box(x+2,14,25,16,'#754056');for(let j=
 box(16,52,64,44,ink);for(let i=0;i<10;i++)box(18,54+i*4,60,3,'#504057');
 box(7,37,82,16,ink);label(['','AREPAS','CARACAS','METRO'][k],48,49,13,gold,'center')
 }));
-const zombie=layer(44,72,()=>{box(10,28,25,26,ink);box(12,30,21,22,'#c31429');box(14,31,5,19,red);box(12,52,9,18,ink);box(24,52,9,18,ink);box(13,53,5,13,'#403a52');box(26,53,5,13,'#403a52');for(let x of [2,32]){box(x,32,10,13,ink);box(x+1,33,8,9,red);box(x,27,9,10,'#71944a');box(x,26,3,6,'#bace71')}g.drawImage(monster,16,0,110,113,8,0,28,32)});
+const zombie=layer(44,72,()=>{box(10,28,25,26,ink);box(12,30,21,22,'#c31429');box(14,31,5,19,red);box(12,52,9,18,ink);box(24,52,9,18,ink);box(13,53,5,13,'#403a52');box(26,53,5,13,'#403a52');
+ // Dibujar desde el hombro hasta los dedos y reflejar solo en horizontal.
+ for(const lado of [1,-1]){
+  g.save();
+  if(lado<0){g.translate(44,0);g.scale(-1,1)}
+  poly(ink,12,28,6,29,3,32,2,39,4,41,11,41,13,35);
+  poly('#c31429',12,30,7,30,5,33,4,38,10,39,12,34);
+  box(6,31,5,2,red);box(5,33,3,4,red);
+  box(4,37,7,2,'#86152c');
+  box(3,39,8,9,ink);box(2,45,9,7,ink);
+  box(4,39,6,9,'#50673d');box(4,40,4,7,'#83994e');
+  box(4,40,2,4,'#bace71');
+  box(3,46,7,4,'#71944a');box(9,46,2,3,'#94ab5c');
+  for(const x of [3,5,7]){
+   box(x,49,2,x===5?5:4,ink);
+   box(x,49,1,x===5?4:3,'#bace71')
+  }
+  g.restore()
+ }
+ g.drawImage(monster,16,0,110,113,8,0,28,32)});
 const bossSprite=layer(44,72,()=>{
 const skin='#eda37c',light='#ffcc99',shade='#ad5e50',beard='#704248',blue='#124bce',navy='#102560';
 box(11,48,22,10,ink);
