@@ -125,3 +125,20 @@ main:not(.home) #tribute,.home footer{display:none}
 .home .mark64{left:calc(50% + 4.7cqw);top:49%;font-size:5.7cqw}
 @media(max-width:950px){.home .mark64{top:52%}}
 #picker small{font-style:italic}
+
+#choices{grid-template-rows:1fr 1fr .78fr;gap:1.3cqw;min-height:0}
+#picker [data-level]{min-height:0;padding:.72cqw 1.3cqw}
+#picker img{height:10cqw;width:12cqw}
+#picker [data-level="5"]{grid-column:1/-1;background:linear-gradient(115deg,#451931,#201330);gap:2.3cqw}
+#picker [data-level="5"] img{height:7cqw}
+#picker [data-level="5"] div{display:flex;align-items:center;gap:2cqw}
+#picker [data-level="5"] :is(small,span){margin:0}
+#picker [data-level="5"] span{color:#ffcf8f;font-size:1.55cqw}
+.llano #shoot svg,.llano #touch:after{display:none!important}
+.llano #shoot:before{content:"";width:46%;height:46%;background:radial-gradient(circle,#fff2d2 0 25%,transparent 28%);border:3px solid #fff2d2;border-radius:85% 0;transform:rotate(45deg)}
+@media(orientation:portrait){
+ .mobile #picker img{height:11cqw;width:100%}
+ .mobile #picker [data-level="5"]{flex-direction:row;align-items:center}
+ .mobile #picker [data-level="5"] img{height:12cqw;width:16cqw}
+ .mobile #picker [data-level="5"] span{display:block;font-size:2.4cqw}
+}

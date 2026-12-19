@@ -372,6 +372,10 @@ function motor64(T){
  for(let ring of rings)ring.rotation.x=Math.PI/2;
  part(pulse,black,0,.084,-.046,.1,.07,.19);
  let lamp=part(pulse,lemon,0,.09,.054,.073,.026,.012);
+ let llano;
+ function setupLlano(){
+  return llano??=Llano.scene3D({T,renderer,part,group,pack,texture,ball,tube,cap,cone,cube})
+ }
  let loadedLevel;
  function draw(W){
   if(loadedLevel!==level){
@@ -383,6 +387,7 @@ function motor64(T){
    loadedLevel=level
   }
   if(renderer.getContext().isContextLost())return false;
+  if(level===5){setupLlano()(W);return true}
   if(!cache.has(level))cache.set(level,world(level));
   let {scene,water,models}=cache.get(level);
   let objects=level===3?bots.concat(coins,prizes):enemies;
@@ -423,6 +428,7 @@ function motor64(T){
  const ready=new Set(),jobs=new Map(),progress=[0,0,0,0,0];
  draw.progress=n=>progress[n];
  function* prepare(n){
+  if(n===5){setupLlano();ready.add(n);return}
   if(!cache.has(n))cache.set(n,world(n));
   progress[n]=.1;yield;
   const count=[0,2,4,3,5][n],preview=[];
